@@ -31,6 +31,9 @@ jobs:
       - name: Run actionlint, ShellCheck and OpenGrep
         if: success() || failure()
         run: scripts/scan-source.sh
+      - name: Scan root and bundled Go modules
+        if: success() || failure()
+        run: scripts/scan-modules.sh
       - name: Check the Dockerfile
         if: success() || failure()
         run: |
