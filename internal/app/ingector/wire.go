@@ -9,13 +9,13 @@ import (
 	"context"
 
 	"github.com/google/wire"
+	"openappsec.io/configuration"
+	"openappsec.io/configuration/viper"
+	"openappsec.io/health"
 	"openappsec.io/smartsync-shared-files/internal/app"
 	"openappsec.io/smartsync-shared-files/internal/app/drivers/http/rest"
 	"openappsec.io/smartsync-shared-files/internal/app/sharedfiles"
 	"openappsec.io/smartsync-shared-files/internal/pkg/filesdb/filesystem"
-	"openappsec.io/configuration"
-	"openappsec.io/configuration/viper"
-	"openappsec.io/health"
 )
 
 // InitializeApp is an Adapter injector
