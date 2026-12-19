@@ -29,44 +29,23 @@ const (
 	stopTimeout    = 15
 	exitCauseError = 1
 	exitCauseDone  = 0
-	// errors json file location
-	// please edit this file with your own responses messages
-	// (the structure of a single response should remain the same: message, description, code, severity
 	errorsFilePath = "configs/error-responses.json"
-
-	// please change the msrv error code to your own (should be 3 digits)
-	// add your code to this wiki page - https://wiki.checkpoint.com/confluence/display/PROJECTINFO/Error+responses+-+MSRV+codes
-	msrvErrCode = "1111"
+	msrvErrCode    = "1111"
 )
 
 func main() {
-	// context object explanation can be found in this repository's Gitlab Wiki page here:
-	// https://openappsec.io/smartsync-shared-files/-/wikis/Go-Template#the-context-object
 	initCtx, initCancel := context.WithTimeout(context.Background(), initTimeout*time.Second)
-
-	// loads the errors json file
-	// the documentation of the errorloader package can be found here:
-	// https://openappsec.io/errors
-	err := errorloader.Configure(errorsFilePath, msrvErrCode)
-
-	// Initialize the Application
-	// Note that in GoLang the dependency injector is called "ingector"
-	// more about the ingector in the Go wire package can be found in this gitlab wiki:
-	// https://openappsec.io/smartsync-shared-files/-/wikis/Go-Template#wire-and-dependency-injection
-	app, err := ingector.InitializeApp(initCtx)
-	if err != nil {
-		log.WithContext(initCtx).Error("Failed to inject dependencies! Error: ", err.Error())
+	if err := errorloader.Configure(errorsFilePath, msrvErrCode); err != nil {
+		log.WithContext(initCtx).Error("Failed to load error responses: ", err)
 		initCancel()
 		os.Exit(exitCauseError)
 	}
-
-	// cancels the initial context since it is not supposed to be used anymore
-	// this cancellation "alerts" every function which uses this context object instance
-	// that it is invalid
-	// upon starting the application a new context will be created for each request
-	// explanation about the context object can be found in the wiki page mentioned in the comment
-	// above the context creation command of this main function
+	app, err := ingector.InitializeApp(initCtx)
 	initCancel()
+	if err != nil {
+		log.Error("Failed to initialize service: ", err)
+		os.Exit(exitCauseError)
+	}
 
 	exitCode := exitCauseDone
 	if err := app.Start(); err != nil {

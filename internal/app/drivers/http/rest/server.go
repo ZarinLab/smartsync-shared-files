@@ -92,13 +92,18 @@ func NewHTTPAdapter(ctx context.Context, cs Configuration, hs HealthService, ds 
 	}
 
 	ra.wait = serverTimeout
+	if serverTimeout <= 0 {
+		return nil, errors.New("server.timeout must be positive")
+	}
 	r := ra.newRouter(ctx)
 	server := &http.Server{
-		Handler: r,
+		Handler:           r,
+		ReadHeaderTimeout: serverTimeout,
 	}
 
 	altServer := &http.Server{
-		Handler: r,
+		Handler:           r,
+		ReadHeaderTimeout: serverTimeout,
 	}
 
 	errorsPath, err := cs.GetString(errorsFilePathKey)
@@ -122,9 +127,10 @@ func NewHTTPAdapter(ctx context.Context, cs Configuration, hs HealthService, ds 
 		return nil, err
 	}
 
-	if port > 0 {
-		server.Addr = ":" + strconv.Itoa(port)
+	if port < 1 || port > 65535 {
+		return nil, errors.New("server.port must be between 1 and 65535")
 	}
+	server.Addr = ":" + strconv.Itoa(port)
 
 	ra.server = server
 
@@ -133,9 +139,10 @@ func NewHTTPAdapter(ctx context.Context, cs Configuration, hs HealthService, ds 
 		return nil, err
 	}
 
-	if altPort > 0 {
-		altServer.Addr = ":" + strconv.Itoa(altPort)
+	if altPort < 1 || altPort > 65535 || altPort == port {
+		return nil, errors.New("server.alternative_port must be a distinct port between 1 and 65535")
 	}
+	altServer.Addr = ":" + strconv.Itoa(altPort)
 
 	ra.altServer = altServer
 
@@ -145,14 +152,12 @@ func NewHTTPAdapter(ctx context.Context, cs Configuration, hs HealthService, ds 
 // Start REST webserver
 func (a *Adapter) Start() error {
 	log.WithContext(context.Background()).Infoln("Server is starting...")
-	errCh := make(chan error)
+	// Main shuts down both listeners on the first failure. Neither sender
+	// may block if the other listener fails or shutdown has already started.
+	errCh := make(chan error, 2)
 	go func() { errCh <- a.server.ListenAndServe() }()
 	go func() { errCh <- a.altServer.ListenAndServe() }()
-	var err error
-	for i := 0; i < 2; i++ {
-		err = <-errCh
-	}
-	return err
+	return <-errCh
 }
 
 // Stop REST webserver
