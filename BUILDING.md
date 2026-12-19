@@ -6,10 +6,10 @@ Use a clean checkout or the source archive from the [latest release](https://git
 
 ## Published image
 
-The [public Linux amd64 image](https://github.com/ZarinLab/smartsync-shared-files/pkgs/container/smartsync-shared-files) uses the v0.1.0 Go source with BusyBox, busybox-binsh and ssl_client updated to `1.38.0-r13` in the runtime layer. The original v0.1.0 source archive predates that runtime update. Use the immutable digest for deployments.
+The [public Linux amd64 image](https://github.com/ZarinLab/smartsync-shared-files/pkgs/container/smartsync-shared-files) uses the checked-in runtime pins. Deploy by digest and verify the [Kubernetes settings](docs/operations.md#private-kubernetes-deployment) before upgrading.
 
 ```sh
-docker pull --platform linux/amd64 ghcr.io/zarinlab/smartsync-shared-files@sha256:ba368317fdb108f53b2f5a9dbcf98bdf4355354fc6bb740a7694c18f2a896b8e
+docker pull --platform linux/amd64 ghcr.io/zarinlab/smartsync-shared-files@sha256:3cbc47d28bca974febb79853912beb2875c0526b1af4dea7f9290bfa5f25196d
 ```
 
 ## Verify a release
@@ -18,8 +18,8 @@ Download the named source archive and `SHA256SUMS` into an empty directory. On L
 
 ```sh
 sha256sum -c SHA256SUMS
-tar -xzf smartsync-shared-files-v0.1.0-source.tar.gz
-cd smartsync-shared-files-v0.1.0
+tar -xzf smartsync-shared-files-v0.1.1-source.tar.gz
+cd smartsync-shared-files-v0.1.1
 ```
 
 ## Build and test the image
@@ -31,7 +31,7 @@ docker build --platform linux/amd64 -f build/package/Dockerfile -t smartsync-sha
 ./scripts/smoke.sh smartsync-shared-files:check
 ```
 
-The smoke test starts a non-root container with temporary storage and no uplink. It checks liveness on port 80, readiness on 8080 and a clean stop on SIGTERM. It makes no requests to a real learning store.
+The smoke test starts a non-root container with temporary storage and no uplink. It checks both probes on 8081 and 8080 and a clean stop on SIGTERM. It makes no requests to a real learning store.
 
 ## Build without Docker
 
