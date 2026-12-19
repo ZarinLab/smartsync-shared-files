@@ -76,3 +76,31 @@ func TestLiteralPrefixes(t *testing.T) {
 		}
 	}
 }
+
+func TestMissingVolume(t *testing.T) {
+	root := t.TempDir() + "/missing"
+	if _, err := NewAdapter(settings(root)); err == nil {
+		t.Fatal("missing volume accepted")
+	}
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatal("created a missing volume")
+	}
+}
+
+func TestPrivateFiles(t *testing.T) {
+	dir := t.TempDir()
+	store, err := NewAdapter(settings(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.root.Close()
+	if err := store.PutFile(context.Background(), "tenant/key", []byte("value"), false); err != nil {
+		t.Fatal(err)
+	}
+	for path, mode := range map[string]os.FileMode{"tenant": 0700, "tenant/key": 0600} {
+		info, err := store.root.Stat(path)
+		if err != nil || info.Mode().Perm() != mode {
+			t.Fatalf("unexpected permissions on %s: %v %v", path, info, err)
+		}
+	}
+}

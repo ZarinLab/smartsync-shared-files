@@ -1,0 +1,39 @@
+package rest
+
+import (
+	"bytes"
+	"context"
+	"net/http/httptest"
+	"testing"
+
+	"openappsec.io/httputils/responses"
+)
+
+func TestResponseHeaders(t *testing.T) {
+	ctx := context.Background()
+	assertResponse := func(w *httptest.ResponseRecorder, expected string, data []byte) {
+		t.Helper()
+		if w.Code != 200 || w.Header().Get("Content-Type") != expected ||
+			w.Header().Get("X-Content-Type-Options") != "nosniff" ||
+			w.Header().Get("Content-Security-Policy") != "default-src 'none'; sandbox" ||
+			!bytes.Equal(data, w.Body.Bytes()) {
+			t.Fatalf("unexpected response %d %v", w.Code, w.Header())
+		}
+	}
+	w := httptest.NewRecorder()
+	data := []byte(`{"value":"<tag>"}`)
+	responses.HTTPReturn(ctx, w, 200, data, false)
+	assertResponse(w, "application/json; charset=UTF-8", data)
+
+	w = httptest.NewRecorder()
+	data = []byte{0x1f, 0x8b, 0, 0xff}
+	responses.File(ctx, w, data)
+	assertResponse(w, "application/octet-stream", data)
+	if w.Header().Get("Content-Disposition") != "attachment" {
+		t.Fatal("missing attachment disposition")
+	}
+	w = httptest.NewRecorder()
+	data = []byte("<List/>")
+	responses.XML(ctx, w, data)
+	assertResponse(w, "application/xml; charset=UTF-8", data)
+}

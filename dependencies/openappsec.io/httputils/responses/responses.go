@@ -14,6 +14,7 @@
 package responses
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 
@@ -39,8 +40,10 @@ func debugLogResponse(ctx context.Context, code int, body []byte) {
 	}
 }
 
-func setDefaultHeaders(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+func setDefaultHeaders(w http.ResponseWriter, contentType string) {
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 }
 
 func httpWriteError(ctx context.Context, w http.ResponseWriter) {
@@ -54,10 +57,25 @@ func httpWriteError(ctx context.Context, w http.ResponseWriter) {
 
 // HTTPReturn returns response with given body and status code
 func HTTPReturn(ctx context.Context, w http.ResponseWriter, code int, body []byte, wantLog bool) {
-	setDefaultHeaders(w)
+	writeResponse(ctx, w, code, body, wantLog, "application/json; charset=UTF-8")
+}
+
+// File returns stored bytes unchanged, including compressed records.
+func File(ctx context.Context, w http.ResponseWriter, body []byte) {
+	w.Header().Set("Content-Disposition", "attachment")
+	writeResponse(ctx, w, http.StatusOK, body, false, "application/octet-stream")
+}
+
+// XML returns the storage listing with its actual media type.
+func XML(ctx context.Context, w http.ResponseWriter, body []byte) {
+	writeResponse(ctx, w, http.StatusOK, body, false, "application/xml; charset=UTF-8")
+}
+
+func writeResponse(ctx context.Context, w http.ResponseWriter, code int, body []byte, wantLog bool, contentType string) {
+	setDefaultHeaders(w, contentType)
 	w.WriteHeader(code)
 
-	if _, err := w.Write(body); err != nil {
+	if _, err := bytes.NewReader(body).WriteTo(w); err != nil {
 		if err == http.ErrHandlerTimeout {
 			log.WithContextAndFields(ctx,
 				log.Fields{

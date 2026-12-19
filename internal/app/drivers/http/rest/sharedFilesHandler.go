@@ -67,7 +67,7 @@ func (a *Adapter) GetFile(w http.ResponseWriter, r *http.Request) {
 	log.WithContextAndEventID(ctx, "56a4d207-3993-4282-9f83-d946c36a4afb").Infof(
 		"got file ok, file length: %v", len(fileContent),
 	)
-	responses.HTTPReturn(ctx, w, http.StatusOK, fileContent, false)
+	responses.File(ctx, w, fileContent)
 }
 
 type contents struct {
@@ -116,5 +116,5 @@ func (a *Adapter) GetFilesList(w http.ResponseWriter, r *http.Request) {
 		responses.HTTPReturn(ctx, w, http.StatusInternalServerError, []byte(errString), true)
 		return
 	}
-	responses.HTTPReturn(ctx, w, http.StatusOK, response, true)
+	responses.XML(ctx, w, response)
 }

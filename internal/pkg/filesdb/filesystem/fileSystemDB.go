@@ -19,6 +19,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -61,8 +62,18 @@ func NewAdapter(conf Configuration) (*Adapter, error) {
 	if ttl <= 0 {
 		return nil, errors.New("filesystem_db.ttl must be positive")
 	}
-	if err := os.MkdirAll(root, 0750); err != nil {
+	// Require the configured volume to be mounted and writable. Never create
+	// a missing data root on the container filesystem.
+	probe, err := os.CreateTemp(root, stagingPrefix+"*")
+	if err != nil {
 		return nil, err
+	}
+	closeErr := probe.Close()
+	if err := os.Remove(probe.Name()); err != nil {
+		return nil, err
+	}
+	if closeErr != nil {
+		return nil, closeErr
 	}
 	dir, err := os.OpenRoot(root)
 	if err != nil {
@@ -143,11 +154,11 @@ func (a *Adapter) PutFile(ctx context.Context, key string, content []byte, isTem
 		return fs.ErrInvalid
 	}
 	dir := path.Dir(key)
-	if err := a.root.MkdirAll(dir, 0750); err != nil {
+	if err := a.root.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	tmp := path.Join(dir, stagingPrefix+rand.Text())
-	f, err := a.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0640)
+	tmp := filepath.Join(dir, stagingPrefix+rand.Text())
+	f, err := a.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}
