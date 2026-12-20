@@ -61,7 +61,7 @@ spec:
       terminationGracePeriodSeconds: 45
       containers:
         - name: smartsync-shared-files
-          image: ghcr.io/zarinlab/smartsync-shared-files@sha256:170d7e87b0cd64e5c672ddf46ca142468a395cce460ff2970bbea25d4be77be4
+          image: ghcr.io/zarinlab/smartsync-shared-files@sha256:962557b77d8999866afba2cc1dbd08482c269d18be29b465da9f187652f544c5
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsNonRoot: true
