@@ -68,7 +68,7 @@ jobs:
       - name: Check the public release tag and scan its immutable digest
         run: |
           image=ghcr.io/zarinlab/smartsync-shared-files
-          digest=sha256:962557b77d8999866afba2cc1dbd08482c269d18be29b465da9f187652f544c5
-          docker pull --platform linux/amd64 "$image:v0.1.3"
-          docker image inspect "$image:v0.1.3" | jq -e --arg ref "$image@$digest" '.[0].RepoDigests | index($ref) != null'
+          digest=sha256:60542ca54d18b054a9091e60ef622f838dd055366bbc459404d665354aa54bf1
+          docker pull --platform linux/amd64 "$image:v0.1.4"
+          docker image inspect "$image:v0.1.4" | jq -e --arg ref "$image@$digest" '.[0].RepoDigests | index($ref) != null'
           scripts/scan-image.sh "$image@$digest"

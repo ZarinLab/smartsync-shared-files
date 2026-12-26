@@ -9,7 +9,7 @@ Use a clean checkout or the source archive from the [latest release](https://git
 The [public Linux amd64 image](https://github.com/ZarinLab/smartsync-shared-files/pkgs/container/smartsync-shared-files) uses the checked-in runtime pins. Deploy by digest and verify the [Kubernetes settings](docs/operations.md#private-kubernetes-deployment) before upgrading.
 
 ```sh
-docker pull --platform linux/amd64 ghcr.io/zarinlab/smartsync-shared-files@sha256:962557b77d8999866afba2cc1dbd08482c269d18be29b465da9f187652f544c5
+docker pull --platform linux/amd64 ghcr.io/zarinlab/smartsync-shared-files@sha256:60542ca54d18b054a9091e60ef622f838dd055366bbc459404d665354aa54bf1
 ```
 
 ## Verify a release
