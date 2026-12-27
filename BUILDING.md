@@ -18,8 +18,8 @@ Download the named source archive and `SHA256SUMS` into an empty directory. On L
 
 ```sh
 sha256sum -c SHA256SUMS
-tar -xzf smartsync-shared-files-v0.1.5-source.tar.gz
-cd smartsync-shared-files-v0.1.5
+tar -xzf smartsync-shared-files-v0.1.6-source.tar.gz
+cd smartsync-shared-files-v0.1.6
 ```
 
 ## Build and test the image
