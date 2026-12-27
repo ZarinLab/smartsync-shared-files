@@ -108,9 +108,13 @@ func (a *Adapter) GetFilesList(ctx context.Context, prefix string) ([]models.Fil
 	if prefix != "" && !validKey(strings.TrimSuffix(prefix, "/")) {
 		return nil, fs.ErrInvalid
 	}
+	return listFiles(ctx, a.root.FS(), prefix)
+}
+
+func listFiles(ctx context.Context, root fs.FS, prefix string) ([]models.FileMetadata, error) {
 	start := path.Dir(prefix)
 	var files []models.FileMetadata
-	err := fs.WalkDir(a.root.FS(), start, func(key string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(root, start, func(key string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if os.IsNotExist(err) {
 				return nil
@@ -119,6 +123,12 @@ func (a *Adapter) GetFilesList(ctx context.Context, prefix string) ([]models.Fil
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		// WalkDir starts at the prefix's parent. A child directory whose
+		// name does not start with the prefix cannot contain a match.
+		// Avoid reading every historical window on each remote-state poll.
+		if d.IsDir() && key != start && !strings.HasPrefix(key, prefix) {
+			return fs.SkipDir
 		}
 		if !d.Type().IsRegular() || !strings.HasPrefix(key, prefix) || !validKey(key) {
 			return nil
